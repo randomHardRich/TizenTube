@@ -21,34 +21,40 @@ function isWatchPage() {
     !!document.querySelector('ytlr-watch-default[hybridnavfocusable="true"]');
 }
 
+// YouTube's Content Security Policy blocks any <style> without its nonce, so
+// (like the rest of TizenTube) our rules go inside YouTube's own nonce'd
+// <style>, between markers so they can be swapped or removed later.
+const START = `/*${STYLE_ID}:start*/`;
+const END = `/*${STYLE_ID}:end*/`;
+
 let applied = null;
 
-function apply() {
-  let style = document.getElementById(STYLE_ID);
-  const s = (isWatchPage() ? 1 : scale());
-  if (s === applied && style) return;
-  applied = s;
-
-  if (s === 1) {
-    if (style) style.textContent = '';
-    return;
-  }
-
-  if (!style) {
-    style = document.createElement('style');
-    style.id = STYLE_ID;
-    document.head.appendChild(style);
-  }
-
+function rulesFor(s) {
+  if (s === 1) return '';
   const size = (100 / s).toFixed(3);
-  style.textContent = `
+  return `${START}
     #container {
       transform: scale(${s}) !important;
       transform-origin: 0 0 !important;
       width: ${size}vw !important;
       height: ${size}vh !important;
     }
-  `;
+  ${END}`;
+}
+
+function apply() {
+  const s = (isWatchPage() ? 1 : scale());
+  if (s === applied) return;
+
+  const host = document.querySelector('style[nonce]');
+  if (!host) return; // YouTube hasn't rendered yet; try again next tick
+
+  const css = host.textContent;
+  const a = css.indexOf(START);
+  const b = css.indexOf(END);
+  const without = (a !== -1 && b > a) ? css.slice(0, a) + css.slice(b + END.length) : css;
+  host.textContent = without + rulesFor(s);
+  applied = s;
 }
 
 window.addEventListener('hashchange', apply);
