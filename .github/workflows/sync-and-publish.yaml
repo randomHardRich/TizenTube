@@ -1,0 +1,118 @@
+# Keeps this fork current with upstream TizenTube and publishes a build
+# for TizenBrew on the `tizenbrew` branch.
+#
+# Each run: take upstream main, replay this branch's own commits on top,
+# build, and if the result changed push package.json + dist/ to `tizenbrew`.
+# In TizenBrew add the GitHub module:  <owner>/TizenTube@tizenbrew
+#
+# If upstream changes the same lines as our commits the replay fails, the run
+# goes red and GitHub emails you. Nothing is published in that case, so the
+# TV keeps the last good build.
+
+name: Sync upstream and publish for TizenBrew
+
+on:
+  schedule:
+    - cron: '17 9 * * *' # daily, 09:17 UTC
+  workflow_dispatch:
+  push: # rebuild right away when our own changes are edited
+    branches:
+      - feat/one-click-pause-compact-thumbnails
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-and-publish
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: https://github.com/reisxd/TizenTube.git
+  UPSTREAM_BRANCH: main
+  PUBLISH_BRANCH: tizenbrew
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out our branch with history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: Replay our commits on top of upstream
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898729+github-actions[bot]@users.noreply.github.com'
+          git remote add upstream "$UPSTREAM"
+          git fetch --no-tags upstream "$UPSTREAM_BRANCH"
+          git rebase "upstream/$UPSTREAM_BRANCH" || {
+            echo "::error::Upstream changed the same lines as our changes. Rebase by hand, then push."
+            git rebase --abort
+            exit 1
+          }
+          echo "Upstream: $(git rev-parse --short upstream/$UPSTREAM_BRANCH)"
+          git log --oneline "upstream/$UPSTREAM_BRANCH..HEAD"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build userscript
+        working-directory: mods
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+
+      - name: Build service
+        working-directory: service
+        run: |
+          npm install --no-audit --no-fund
+          npx rollup -c rollup.config.js
+
+      - name: Publish to the tizenbrew branch if changed
+        run: |
+          set -e
+          test -s dist/userScript.js
+          test -s dist/service.js
+          SRC=$(git rev-parse --short HEAD)
+          UP=$(git rev-parse --short upstream/$UPSTREAM_BRANCH)
+
+          OUT=$(mktemp -d)
+          mkdir -p "$OUT/dist"
+          cp package.json LICENSE "$OUT/"
+          cp dist/userScript.js dist/service.js "$OUT/dist/"
+          printf '%s\n' \
+            "Built automatically from upstream $UP plus this fork's changes." \
+            'Do not edit this branch; it is replaced by the sync workflow.' \
+            > "$OUT/README.md"
+
+          if git fetch --no-tags origin "$PUBLISH_BRANCH" 2>/dev/null; then
+            git worktree add publish "origin/$PUBLISH_BRANCH"
+            HAS_BRANCH=1
+          else
+            git worktree add --detach publish
+            git -C publish checkout --orphan "$PUBLISH_BRANCH"
+            HAS_BRANCH=0
+          fi
+          cd publish
+          git rm -rqf --ignore-unmatch . >/dev/null
+          git clean -fdxq
+          cp -r "$OUT"/. .
+          git add -A
+          if [ "$HAS_BRANCH" = 1 ] && git diff --cached --quiet; then
+            echo "Build unchanged; nothing to publish."
+            exit 0
+          fi
+          git commit -q -m "Build: upstream $UP + fork $SRC"
+          git push origin "HEAD:refs/heads/$PUBLISH_BRANCH"
+          echo "PUBLISHED=1" >> "$GITHUB_ENV"
+
+      - name: Clear jsDelivr cache so TVs get the new build
+        if: env.PUBLISHED == '1'
+        run: |
+          for f in package.json dist/userScript.js dist/service.js; do
+            curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${PUBLISH_BRANCH}/$f" > /dev/null \
+              && echo "purged $f" || echo "::warning::could not purge $f (it refreshes on its own within a day)"
+          done
