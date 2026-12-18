@@ -765,43 +765,6 @@ export default function modernUI(update, parameters) {
                     icon: null,
                 },
                 {
-                    name: t('settings.options.uiSettings.options.thumbnailScale.title'),
-                    value: null,
-                    icon: 'TV',
-                    menuId: 'tt-thumbnail-scale',
-                    menuHeader: {
-                        title: t('settings.options.uiSettings.options.thumbnailScale.title'),
-                        subtitle: t('settings.options.uiSettings.options.thumbnailScale.subtitle')
-                    },
-                    options: [
-                        {
-                            name: t('settings.options.uiSettings.options.thumbnailScale.normal'),
-                            key: 'thumbnailScale',
-                            value: '100'
-                        },
-                        {
-                            name: t('settings.options.uiSettings.options.thumbnailScale.p90'),
-                            key: 'thumbnailScale',
-                            value: '90'
-                        },
-                        {
-                            name: t('settings.options.uiSettings.options.thumbnailScale.p80'),
-                            key: 'thumbnailScale',
-                            value: '80'
-                        },
-                        {
-                            name: t('settings.options.uiSettings.options.thumbnailScale.p70'),
-                            key: 'thumbnailScale',
-                            value: '70'
-                        },
-                        {
-                            name: t('settings.options.uiSettings.options.thumbnailScale.p60'),
-                            key: 'thumbnailScale',
-                            value: '60'
-                        }
-                    ]
-                },
-                {
                     name: t('settings.options.uiSettings.options.enableOneClickPause'),
                     value: 'enableOneClickPause',
                     icon: 'PLAY_CIRCLE',

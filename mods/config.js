@@ -72,7 +72,6 @@ const defaultConfig = {
   enableShrinkingThumbnails: false,
   hideRelatedVideosPlayer: false,
   enableOneClickPause: true,
-  thumbnailScale: '100',
 };
 
 let localConfig;

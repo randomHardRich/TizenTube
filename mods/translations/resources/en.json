@@ -200,16 +200,7 @@
                     },
                     "disableEnlargingThumbnails": "Disable Enlarged Thumbnails",
                     "enableShrinkingThumbnails": "Enable Shrinked Thumbnails",
-                    "enableOneClickPause": "Pause With One Press of OK",
-                    "thumbnailScale": {
-                        "title": "Thumbnail Size",
-                        "subtitle": "Make browse screens smaller to fit more videos",
-                        "normal": "Normal (100%)",
-                        "p90": "Small (90%)",
-                        "p80": "Smaller (80%)",
-                        "p70": "Compact (70%)",
-                        "p60": "Tiny (60%)"
-                    }
+                    "enableOneClickPause": "Pause With One Press of OK"
                 }
             },
             "updater": {
