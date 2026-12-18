@@ -200,7 +200,7 @@
                     },
                     "disableEnlargingThumbnails": "Disable Enlarged Thumbnails",
                     "enableShrinkingThumbnails": "Enable Shrinked Thumbnails",
-                    "enableOneClickPause": "Simple Remote While Watching (OK pauses, Left/Right skip 10s)"
+                    "enableOneClickPause": "Simple Remote While Watching (OK pauses, Left/Right open the scrub bar)"
                 }
             },
             "updater": {
